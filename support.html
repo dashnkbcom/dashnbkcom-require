@@ -81,43 +81,45 @@
       statusEl.style.color = "var(--blue-dark)";
       statusEl.textContent = "";
 
+      const formData = new FormData();
+      formData.append("_subject", `Support Request: ${name}`);
+      formData.append("_template", "table");
+      formData.append("_captcha", "false");
+      formData.append("Full Name", name);
+      formData.append("Email Address", email);
+      formData.append("Phone Number", phone);
+      formData.append("Issue / Message", issue);
+
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
+      const timer = setTimeout(() => controller.abort(), 20000);
 
       try {
         const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(APP_DATA.supportEmail)}`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json"
-          },
-          signal: controller.signal,
-          body: JSON.stringify({
-            _subject: `Support Request: ${name}`,
-            _template: "table",
-            _captcha: "false",
-            "Full Name": name,
-            "Email Address": email,
-            "Phone Number": phone,
-            "Issue / Message": issue
-          })
+          headers: { "Accept": "application/json" },
+          body: formData,
+          signal: controller.signal
         });
 
         clearTimeout(timer);
-        if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && String(data.success) !== "false") {
           statusEl.style.color = "var(--success)";
           statusEl.textContent = "Your message has been sent. Our support team will reach out shortly.";
           document.getElementById("supportForm").reset();
           validate();
         } else {
-          throw new Error("Delivery failed");
+          statusEl.style.color = "var(--danger)";
+          statusEl.textContent = data.message || "Could not deliver right now. Please try again.";
+          validate();
         }
       } catch (err) {
         clearTimeout(timer);
         const subject = encodeURIComponent("Support Request: " + name);
         const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nPhone: ${phone}\n\nIssue:\n${issue}`);
         statusEl.style.color = "var(--danger)";
-        statusEl.innerHTML = `Direct delivery timed out or was blocked locally. <a href="mailto:${APP_DATA.supportEmail}?subject=${subject}&body=${body}" style="text-decoration:underline;">Open mail app fallback</a>.`;
+        statusEl.innerHTML = `Network or ad-blocker prevented sending. <a href="mailto:${APP_DATA.supportEmail}?subject=${subject}&body=${body}" style="text-decoration:underline;">Send via email app instead</a>.`;
         validate();
       } finally {
         submitBtn.textContent = "Submit";
