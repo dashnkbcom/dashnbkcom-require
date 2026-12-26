@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nbkc bank — Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="dashboard.html" class="brand">
+        <span class="brand-main">nbkc</span>
+        <span class="brand-sub">bank</span>
+      </a>
+      <a href="profile.html" class="avatar-btn" aria-label="Profile">&#128100;</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="greeting-sub" id="greetText">Good morning,</p>
+    <h1 class="greeting-name" id="userName">Matthew H.</h1>
+
+    <div class="sec-head"><h2>My Accounts</h2></div>
+    <div class="accounts-row" id="accountsRow"></div>
+
+    <div class="sec-head"><h2>Quick Actions</h2></div>
+    <div class="quick-grid">
+      <a href="transfer.html" class="quick-card"><div class="quick-icon">&#8646;</div>Transfer</a>
+      <a href="cards.html" class="quick-card"><div class="quick-icon">&#128179;</div>Cards</a>
+    </div>
+
+    <div class="sec-head">
+      <h2>Recent Transactions</h2>
+      <a href="history.html">See All &rsaquo;</a>
+    </div>
+    <div class="panel">
+      <div class="tx-list" id="recentTx"></div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a href="dashboard.html" class="nav-item active"><span>&#8962;</span>Home</a>
+      <a href="cards.html" class="nav-item"><span>&#128179;</span>Cards</a>
+      <a href="transfer.html" class="nav-item"><span>&#8646;</span>Transfer</a>
+      <a href="history.html" class="nav-item"><span>&#128337;</span>History</a>
+      <a href="profile.html" class="nav-item"><span>&#128100;</span>Profile</a>
+      <a href="support.html" class="nav-item"><span>&#128172;</span>Support</a>
+    </div>
+  </nav>
+
+  <script src="data.js"></script>
+  <script>
+    requireAuth();
+    // Dynamic time-based greeting
+    document.getElementById("greetText").textContent = getGreeting();
+    document.getElementById("userName").textContent = APP_DATA.user.shortName;
+
+    // Render Savings FIRST, Checking SECOND
+    document.getElementById("accountsRow").innerHTML = APP_DATA.accounts.map((a) => `
+      <div class="acct-card ${a.primary ? "primary" : "secondary"}">
+        <div class="acct-type">${a.type}</div>
+        <div class="acct-name">${a.name}</div>
+        <div class="acct-bal-label">Current Balance</div>
+        <div class="acct-bal">${a.balance}</div>
+        <div class="acct-num">Account &bull;&bull;&bull;&bull;${a.last4}</div>
+      </div>
+    `).join("");
+
+    // Render top 3 recent transactions
+    const recentList = APP_DATA.transactions.slice(0, 3);
+    document.getElementById("recentTx").innerHTML = recentList.map((tx, i) => txRowHTML(tx, i)).join("");
+    bindTransactionReceipts("recentTx", recentList);
+  </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nbkc bank — Cards</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="dashboard.html" class="brand">
+        <span class="brand-main">nbkc</span>
+        <span class="brand-sub">bank</span>
+      </a>
+      <a href="profile.html" class="avatar-btn" aria-label="Profile">&#128100;</a>
+    </div>
+  </header>
+
+  <main class="wrap narrow">
+    <a href="dashboard.html" class="back-link">&larr; My Cards</a>
+
+    <div class="bank-card">
+      <div class="card-top">
+        <div class="chip"></div>
+        <span style="font-weight:800;letter-spacing:-.03em;font-size:20px;">nbkc</span>
+      </div>
+      <div class="card-num">&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; <span id="cardLast4">8324</span></div>
+      <div class="card-foot">
+        <div>
+          <div class="card-label">Card Holder</div>
+          <div class="card-val" id="cardHolder">MATTHEW LORRETA HABART</div>
+        </div>
+        <div>
+          <div class="card-label">Expires</div>
+          <div class="card-val" id="cardExp">28/12/28</div>
+        </div>
+        <div class="mc"><i></i><i></i></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 style="font-size:18px;margin-bottom:6px;">nbkc Rewards Card</h2>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:16px;">Manage your card controls and recent card activity in one place.</p>
+      <div class="info-row" style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="info-v">Lock or unlock card</span>
+        <button type="button" class="pill" id="lockBtn">Unlocked</button>
+      </div>
+      <div class="info-row">
+        <a href="history.html" class="info-v" style="color:var(--blue);">View card activity &rsaquo;</a>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a href="dashboard.html" class="nav-item"><span>&#8962;</span>Home</a>
+      <a href="cards.html" class="nav-item active"><span>&#128179;</span>Cards</a>
+      <a href="transfer.html" class="nav-item"><span>&#8646;</span>Transfer</a>
+      <a href="history.html" class="nav-item"><span>&#128337;</span>History</a>
+      <a href="profile.html" class="nav-item"><span>&#128100;</span>Profile</a>
+      <a href="support.html" class="nav-item"><span>&#128172;</span>Support</a>
+    </div>
+  </nav>
+
+  <script src="data.js"></script>
+  <script>
+    requireAuth();
+    document.getElementById("cardHolder").textContent = APP_DATA.user.fullName;
+    document.getElementById("cardExp").textContent = APP_DATA.user.cardExpires;
+    document.getElementById("cardLast4").textContent = APP_DATA.user.cardLast4;
+
+    let locked = false;
+    document.getElementById("lockBtn").addEventListener("click", (e) => {
+      locked = !locked;
+      e.target.textContent = locked ? "Locked" : "Unlocked";
+      e.target.classList.toggle("active", locked);
+    });
+  </script>
+</body>
+</html>

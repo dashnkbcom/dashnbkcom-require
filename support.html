@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nbkc bank — Customer Support</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="dashboard.html" class="brand">
+        <span class="brand-main">nbkc</span>
+        <span class="brand-sub">bank</span>
+      </a>
+      <a href="profile.html" class="avatar-btn" aria-label="Profile">&#128100;</a>
+    </div>
+  </header>
+
+  <main class="wrap narrow">
+    <a href="dashboard.html" class="back-link">&larr; Customer Support</a>
+
+    <div class="panel">
+      <h1 style="font-size:20px;margin-bottom:6px;">Contact Support</h1>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:18px;">Complete all fields below to enable Submit.</p>
+
+      <form id="supportForm" novalidate>
+        <div class="field">
+          <label for="fullName">Full Name</label>
+          <input id="fullName" name="Full Name" type="text" placeholder="Enter your full name" required>
+        </div>
+        <div class="field">
+          <label for="emailAddr">Email Address</label>
+          <input id="emailAddr" name="Email" type="email" placeholder="you@example.com" required>
+        </div>
+        <div class="field">
+          <label for="phoneNum">Phone Number</label>
+          <input id="phoneNum" name="Phone" type="tel" placeholder="(440)-429-7149" required>
+        </div>
+        <div class="field">
+          <label for="issueMsg">Issue / Message</label>
+          <textarea id="issueMsg" name="Message" rows="4" placeholder="Describe your issue..." style="width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" id="submitBtn" disabled>Submit</button>
+        <p id="supportStatus" style="margin-top:12px;font-size:14px;font-weight:600;color:var(--blue-dark);"></p>
+      </form>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a href="dashboard.html" class="nav-item"><span>&#8962;</span>Home</a>
+      <a href="cards.html" class="nav-item"><span>&#128179;</span>Cards</a>
+      <a href="transfer.html" class="nav-item"><span>&#8646;</span>Transfer</a>
+      <a href="history.html" class="nav-item"><span>&#128337;</span>History</a>
+      <a href="profile.html" class="nav-item"><span>&#128100;</span>Profile</a>
+      <a href="support.html" class="nav-item active"><span>&#128172;</span>Support</a>
+    </div>
+  </nav>
+
+  <script src="data.js"></script>
+  <script>
+    requireAuth();
+    const fields = ["fullName", "emailAddr", "phoneNum", "issueMsg"].map((id) => document.getElementById(id));
+    const submitBtn = document.getElementById("submitBtn");
+    const statusEl = document.getElementById("supportStatus");
+
+    function validate() {
+      const allFilled = fields.every((el) => el.value.trim().length > 0);
+      submitBtn.disabled = !allFilled;
+    }
+    fields.forEach((el) => el.addEventListener("input", validate));
+
+    document.getElementById("supportForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (submitBtn.disabled) return;
+
+      const [name, email, phone, issue] = fields.map((el) => el.value.trim());
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span><span>Sending...</span>';
+      statusEl.style.color = "var(--blue-dark)";
+      statusEl.textContent = "";
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+
+      try {
+        const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(APP_DATA.supportEmail)}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            _subject: `Support Request: ${name}`,
+            _template: "table",
+            _captcha: "false",
+            "Full Name": name,
+            "Email Address": email,
+            "Phone Number": phone,
+            "Issue / Message": issue
+          })
+        });
+
+        clearTimeout(timer);
+        if (res.ok) {
+          statusEl.style.color = "var(--success)";
+          statusEl.textContent = "Your message has been sent. Our support team will reach out shortly.";
+          document.getElementById("supportForm").reset();
+          validate();
+        } else {
+          throw new Error("Delivery failed");
+        }
+      } catch (err) {
+        clearTimeout(timer);
+        const subject = encodeURIComponent("Support Request: " + name);
+        const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nPhone: ${phone}\n\nIssue:\n${issue}`);
+        statusEl.style.color = "var(--danger)";
+        statusEl.innerHTML = `Direct delivery timed out or was blocked locally. <a href="mailto:${APP_DATA.supportEmail}?subject=${subject}&body=${body}" style="text-decoration:underline;">Open mail app fallback</a>.`;
+        validate();
+      } finally {
+        submitBtn.textContent = "Submit";
+      }
+    });
+  </script>
+</body>
+</html>

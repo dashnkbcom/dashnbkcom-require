@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nbkc bank — Transfer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="dashboard.html" class="brand">
+        <span class="brand-main">nbkc</span>
+        <span class="brand-sub">bank</span>
+      </a>
+      <a href="profile.html" class="avatar-btn" aria-label="Profile">&#128100;</a>
+    </div>
+  </header>
+
+  <main class="wrap narrow">
+    <!-- STEP 1: Transfer Form -->
+    <section id="stepForm">
+      <a href="dashboard.html" class="back-link">&larr; Bank Transfer</a>
+
+      <div class="amt-box">
+        <div class="greeting-sub">Enter Amount ($)</div>
+        <input id="amtInput" type="number" min="1" step="0.01" placeholder="0.00">
+      </div>
+
+      <div class="sec-head" style="margin-top:12px;"><h2>From Account</h2></div>
+      <div id="fromAccounts"></div>
+
+      <div class="sec-head"><h2>Recipient Details</h2></div>
+      <div class="panel">
+        <div class="field">
+          <label for="bankSelect">Select Bank</label>
+          <select id="bankSelect">
+            <option value="">Choose recipient's bank</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="acctNum">Account Number</label>
+          <input id="acctNum" type="text" inputmode="numeric" placeholder="Enter account number">
+        </div>
+        <div class="field">
+          <label for="routingNum">Routing Number</label>
+          <input id="routingNum" type="text" inputmode="numeric" maxlength="9" placeholder="9-digit routing number">
+        </div>
+        <div class="field">
+          <label for="memo">Memo (Optional)</label>
+          <input id="memo" type="text" placeholder="What's this transfer for?">
+        </div>
+      </div>
+
+      <div class="stack">
+        <button type="button" class="btn btn-primary" id="continueBtn" disabled>Continue</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: Confirm Transfer -->
+    <section id="stepConfirm" class="hidden">
+      <a href="#" class="back-link" id="backToForm">&larr; Confirm Transfer</a>
+      <div class="amt-box">
+        <div class="greeting-sub">You're sending</div>
+        <div style="font-size:34px;font-weight:800;margin-top:4px;" id="cfAmount">$0.00</div>
+      </div>
+      <div class="panel">
+        <div class="sum-row"><span style="color:var(--muted);">From</span><strong id="cfFrom">—</strong></div>
+        <div class="sum-row"><span style="color:var(--muted);">To Bank</span><strong id="cfBank">—</strong></div>
+        <div class="sum-row"><span style="color:var(--muted);">Account Number</span><strong id="cfAcct">—</strong></div>
+        <div class="sum-row"><span style="color:var(--muted);">Routing Number</span><strong id="cfRouting">—</strong></div>
+      </div>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" id="confirmTransferBtn">Confirm &amp; Transfer</button>
+        <button type="button" class="btn btn-danger" id="cancelConfirmBtn">Cancel</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Verify PIN (8855) -> Processing (8s) -> Transfer Failed -->
+  <div class="overlay" id="transferModal" aria-hidden="true">
+    <!-- Verify PIN view -->
+    <div class="modal" id="viewPin">
+      <div class="modal-ico lock">&#128274;</div>
+      <h3>Verify Transfer</h3>
+      <p style="font-size:14px;color:var(--muted);margin:6px 0 16px;">Enter your 4-digit transaction code to confirm this transfer</p>
+      <div class="field" style="text-align:left;">
+        <label for="pinInput">Transaction Code</label>
+        <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" style="text-align:center;font-size:20px;letter-spacing:.3em;">
+      </div>
+      <p id="pinError" class="error-msg"></p>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" id="verifyBtn">Verify &amp; Transfer</button>
+        <button type="button" class="btn btn-soft" id="closePinBtn">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Processing view (8 seconds) -->
+    <div class="modal hidden" id="viewProcessing">
+      <div class="spinner"></div>
+      <h3>Processing...</h3>
+      <p style="font-size:14px;color:var(--muted);margin-top:6px;">Please wait while we process your transfer.</p>
+    </div>
+
+    <!-- Transfer Failed view -->
+    <div class="modal hidden" id="viewFailed">
+      <div class="modal-ico fail">&times;</div>
+      <h3>Transfer Failed</h3>
+      <p style="font-size:14px;color:var(--muted);margin-top:6px;">We couldn't complete your transfer at this time.</p>
+      <div class="reason-box">
+        <strong>Reason:</strong><br>
+        Your account is on hold. You cannot make transactions right now. Please contact our customer service team for assistance.
+      </div>
+      <button type="button" class="btn btn-primary" id="failCloseBtn">Close</button>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a href="dashboard.html" class="nav-item"><span>&#8962;</span>Home</a>
+      <a href="cards.html" class="nav-item"><span>&#128179;</span>Cards</a>
+      <a href="transfer.html" class="nav-item active"><span>&#8646;</span>Transfer</a>
+      <a href="history.html" class="nav-item"><span>&#128337;</span>History</a>
+      <a href="profile.html" class="nav-item"><span>&#128100;</span>Profile</a>
+      <a href="support.html" class="nav-item"><span>&#128172;</span>Support</a>
+    </div>
+  </nav>
+
+  <script src="data.js"></script>
+  <script>
+    requireAuth();
+    let selectedAcct = APP_DATA.accounts[0]; // default to Savings (first)
+    let pinAttempts = 0;
+    let isBlocked = false;
+
+    // Populate From Accounts
+    function renderAccounts() {
+      document.getElementById("fromAccounts").innerHTML = APP_DATA.accounts.map((a) => `
+        <div class="acct-pick ${a.id === selectedAcct.id ? "selected" : ""}" data-id="${a.id}">
+          <div><strong>${a.name}</strong><div style="font-size:12px;color:var(--muted);">&bull;&bull;&bull;&bull;${a.last4}</div></div>
+          <strong>${a.balance}</strong>
+        </div>
+      `).join("");
+    }
+    document.getElementById("fromAccounts").addEventListener("click", (e) => {
+      const card = e.target.closest(".acct-pick");
+      if (!card) return;
+      selectedAcct = APP_DATA.accounts.find((a) => a.id === card.dataset.id);
+      renderAccounts();
+    });
+    renderAccounts();
+
+    // Populate bank dropdown
+    const bankSelect = document.getElementById("bankSelect");
+    APP_DATA.banks.forEach((b) => {
+      const opt = document.createElement("option");
+      opt.value = b; opt.textContent = b;
+      bankSelect.appendChild(opt);
+    });
+
+    // Enable Continue button only when all required fields are filled
+    const amtInput = document.getElementById("amtInput");
+    const acctNum = document.getElementById("acctNum");
+    const routingNum = document.getElementById("routingNum");
+    const continueBtn = document.getElementById("continueBtn");
+
+    function checkForm() {
+      const ok = Number(amtInput.value) > 0 && bankSelect.value && acctNum.value.trim().length >= 4 && routingNum.value.trim().length >= 9;
+      continueBtn.disabled = !ok;
+    }
+    [amtInput, bankSelect, acctNum, routingNum].forEach((el) => el.addEventListener("input", checkForm));
+    bankSelect.addEventListener("change", checkForm);
+
+    // Go to Confirm Transfer screen
+    continueBtn.addEventListener("click", () => {
+      const formatted = "$" + Number(amtInput.value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("cfAmount").textContent = formatted;
+      document.getElementById("cfFrom").textContent = `${selectedAcct.name} (••••${selectedAcct.last4})`;
+      document.getElementById("cfBank").textContent = bankSelect.value;
+      document.getElementById("cfAcct").textContent = "••••" + acctNum.value.trim().slice(-4);
+      document.getElementById("cfRouting").textContent = routingNum.value.trim();
+      document.getElementById("stepForm").classList.add("hidden");
+      document.getElementById("stepConfirm").classList.remove("hidden");
+    });
+
+    function backToForm(e) {
+      if (e) e.preventDefault();
+      document.getElementById("stepConfirm").classList.add("hidden");
+      document.getElementById("stepForm").classList.remove("hidden");
+    }
+    document.getElementById("backToForm").addEventListener("click", backToForm);
+    document.getElementById("cancelConfirmBtn").addEventListener("click", backToForm);
+
+    // Open Verify PIN modal
+    const modal = document.getElementById("transferModal");
+    const showModalView = (id) => {
+      ["viewPin", "viewProcessing", "viewFailed"].forEach((v) => document.getElementById(v).classList.toggle("hidden", v !== id));
+    };
+    document.getElementById("confirmTransferBtn").addEventListener("click", () => {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").textContent = isBlocked ? "Transfer blocked due to 3 invalid PIN attempts." : "";
+      showModalView("viewPin");
+      modal.classList.add("open");
+    });
+    document.getElementById("closePinBtn").addEventListener("click", () => modal.classList.remove("open"));
+
+    // Verify PIN (8855), 3 attempts max, then 8-second processing -> Transfer Failed
+    document.getElementById("verifyBtn").addEventListener("click", () => {
+      if (isBlocked) return;
+      const entered = document.getElementById("pinInput").value.trim();
+      const err = document.getElementById("pinError");
+
+      if (entered === APP_DATA.auth.pin) {
+        err.textContent = "";
+        showModalView("viewProcessing");
+        setTimeout(() => showModalView("viewFailed"), 8000);
+      } else {
+        pinAttempts++;
+        const remaining = APP_DATA.auth.maxPinAttempts - pinAttempts;
+        if (remaining <= 0) {
+          isBlocked = true;
+          err.textContent = "Too many wrong attempts. Transfer is blocked.";
+          document.getElementById("verifyBtn").disabled = true;
+          document.getElementById("pinInput").disabled = true;
+        } else {
+          err.textContent = `Incorrect PIN. Attempts remaining: ${remaining}`;
+        }
+      }
+    });
+
+    // Close failed modal -> return to dashboard
+    document.getElementById("failCloseBtn").addEventListener("click", () => {
+      window.location.href = "dashboard.html";
+    });
+  </script>
+</body>
+</html>

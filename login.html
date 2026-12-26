@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nbkc bank — Login</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="login-page">
+  <div class="login-box">
+    <div class="brand">
+      <span class="brand-main">nbkc</span>
+      <span class="brand-sub">bank</span>
+    </div>
+    <h1>Welcome Back</h1>
+    <p class="sub">Sign in to access your account dashboard.</p>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="loginId">Login ID</label>
+        <input id="loginId" type="text" placeholder="Enter your Login ID" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">Password</label>
+        <input id="loginPass" type="password" placeholder="Enter your password" required>
+      </div>
+      <p id="err" class="error-msg" role="alert"></p>
+      <button type="submit" class="btn btn-primary" id="signInBtn">Sign In</button>
+    </form>
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+    // Validate Login ID and password against APP_DATA.auth with a 4-second loading circle delay
+    const form = document.getElementById("loginForm");
+    const signInBtn = document.getElementById("signInBtn");
+    const idInput = document.getElementById("loginId");
+    const pwInput = document.getElementById("loginPass");
+    const err = document.getElementById("err");
+    let isSigningIn = false;
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (isSigningIn) return;
+
+      const id = idInput.value.trim();
+      const pw = pwInput.value;
+      err.textContent = "";
+
+      isSigningIn = true;
+      signInBtn.disabled = true;
+      idInput.disabled = true;
+      pwInput.disabled = true;
+      signInBtn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span><span>Signing In...</span>';
+
+      setTimeout(() => {
+        if (id === APP_DATA.auth.loginId && pw === APP_DATA.auth.password) {
+          sessionStorage.setItem("nbkc_auth", "1");
+          window.name = "nbkc_auth=1";
+          window.location.href = "dashboard.html";
+        } else {
+          err.textContent = "Invalid ID or password.";
+          isSigningIn = false;
+          signInBtn.disabled = false;
+          idInput.disabled = false;
+          pwInput.disabled = false;
+          signInBtn.textContent = "Sign In";
+        }
+      }, 4000);
+    });
+  </script>
+</body>
+</html>

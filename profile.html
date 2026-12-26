@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nbkc bank — Profile</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="dashboard.html" class="brand">
+        <span class="brand-main">nbkc</span>
+        <span class="brand-sub">bank</span>
+      </a>
+      <a href="profile.html" class="avatar-btn" aria-label="Profile">&#128100;</a>
+    </div>
+  </header>
+
+  <main class="wrap narrow">
+    <a href="dashboard.html" class="back-link">&larr; Profile</a>
+
+    <div class="panel" id="profileInfo"></div>
+
+    <div class="stack">
+      <button type="button" class="btn btn-danger" onclick="signOut()">Sign Out</button>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a href="dashboard.html" class="nav-item"><span>&#8962;</span>Home</a>
+      <a href="cards.html" class="nav-item"><span>&#128179;</span>Cards</a>
+      <a href="transfer.html" class="nav-item"><span>&#8646;</span>Transfer</a>
+      <a href="history.html" class="nav-item"><span>&#128337;</span>History</a>
+      <a href="profile.html" class="nav-item active"><span>&#128100;</span>Profile</a>
+      <a href="support.html" class="nav-item"><span>&#128172;</span>Support</a>
+    </div>
+  </nav>
+
+  <script src="data.js"></script>
+  <script>
+    requireAuth();
+    const u = APP_DATA.user;
+    const rows = [
+      ["Full Name", u.fullName],
+      ["Email Address", u.email],
+      ["Username", u.username],
+      ["Address", u.address],
+      ["Phone Number", u.phone],
+      ["Account Status", u.status]
+    ];
+    document.getElementById("profileInfo").innerHTML = rows.map(([k, v]) => `
+      <div class="info-row">
+        <div class="info-k">${k}</div>
+        <div class="info-v">${k === "Account Status" && v === "Active" ? `<span class="status-active"><span class="status-dot"></span>Active</span>` : v}</div>
+      </div>
+    `).join("");
+  </script>
+</body>
+</html>

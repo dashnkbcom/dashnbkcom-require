@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nbkc bank — History</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="dashboard.html" class="brand">
+        <span class="brand-main">nbkc</span>
+        <span class="brand-sub">bank</span>
+      </a>
+      <a href="profile.html" class="avatar-btn" aria-label="Profile">&#128100;</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <a href="dashboard.html" class="back-link">&larr; All Transactions</a>
+    <p class="ledger-note">Savings Ending Balance: $657,770.09 &bull; Checking Ending Balance: $13,276,034.98</p>
+    <div class="field">
+      <input id="searchInput" type="search" placeholder="Search transactions...">
+    </div>
+
+    <div class="filter-row" id="filters">
+      <button type="button" class="pill active" data-status="All">All</button>
+      <button type="button" class="pill" data-status="Success">Success</button>
+      <button type="button" class="pill" data-status="Processing">Processing</button>
+      <button type="button" class="pill" data-status="Failed">Failed</button>
+      <button type="button" class="pill" data-status="Canceled">Canceled</button>
+      <button type="button" class="pill" data-status="Credit">Credit</button>
+      <button type="button" class="pill" data-status="Debit">Debit</button>
+    </div>
+
+    <div class="panel">
+      <div class="tx-list" id="txList"></div>
+      <p id="emptyMsg" class="hidden" style="text-align:center;color:var(--muted);padding:20px;">No matching transactions.</p>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <a href="dashboard.html" class="nav-item"><span>&#8962;</span>Home</a>
+      <a href="cards.html" class="nav-item"><span>&#128179;</span>Cards</a>
+      <a href="transfer.html" class="nav-item"><span>&#8646;</span>Transfer</a>
+      <a href="history.html" class="nav-item active"><span>&#128337;</span>History</a>
+      <a href="profile.html" class="nav-item"><span>&#128100;</span>Profile</a>
+      <a href="support.html" class="nav-item"><span>&#128172;</span>Support</a>
+    </div>
+  </nav>
+
+  <script src="data.js"></script>
+  <script>
+    requireAuth();
+    let currentStatus = "All";
+
+    function render() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const rows = APP_DATA.transactions
+        .map((tx, idx) => ({ tx, idx }))
+        .filter(({ tx }) => {
+          const matchStatus = currentStatus === "All" || tx.status === currentStatus || tx.ledger === currentStatus;
+          const matchQuery = !q || tx.party.toLowerCase().includes(q) || tx.desc.toLowerCase().includes(q) || tx.ref.toLowerCase().includes(q) || tx.date.toLowerCase().includes(q) || tx.amount.toLowerCase().includes(q);
+          return matchStatus && matchQuery;
+        });
+      document.getElementById("txList").innerHTML = rows.map(({ tx, idx }) => txRowHTML(tx, idx)).join("");
+      window.__historyRows = rows.map((r) => r.tx);
+      document.getElementById("emptyMsg").classList.toggle("hidden", rows.length > 0);
+    }
+
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("filters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      document.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      currentStatus = btn.dataset.status;
+      bindTransactionReceipts("txList", APP_DATA.transactions);
+    document.getElementById("txList").addEventListener("click", (e) => {
+      const row = e.target.closest("[data-tx-idx]");
+      if (!row || !window.__historyRows) return;
+      const tx = window.__historyRows[Number(row.dataset.txIdx)];
+      if (tx) { e.stopImmediatePropagation(); openTransactionReceipt(tx); }
+    }, true);
+    render();
+    });
+    bindTransactionReceipts("txList", APP_DATA.transactions);
+    document.getElementById("txList").addEventListener("click", (e) => {
+      const row = e.target.closest("[data-tx-idx]");
+      if (!row || !window.__historyRows) return;
+      const tx = window.__historyRows[Number(row.dataset.txIdx)];
+      if (tx) { e.stopImmediatePropagation(); openTransactionReceipt(tx); }
+    }, true);
+    render();
+  </script>
+</body>
+</html>
